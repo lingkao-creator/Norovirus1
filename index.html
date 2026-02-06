@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>早安健康｜家用消毒液調配計算機</title>
+   <script src="https://cdn.tailwindcss.com"></script>
+   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+   <style>
+       :root {
+           --primary-green: #78bf22;
+           --accent-pink: #FAA0BE;
+           --deep-orange: #d2672d;
+       }
+       body {
+           font-family: 'Noto Sans TC', sans-serif;
+           background-color: transparent; /* 適合 iframe 嵌入 */
+       }
+       .bg-primary { background-color: var(--primary-green); }
+       .text-primary { color: var(--primary-green); }
+       .bg-pink { background-color: var(--accent-pink); }
+       .bg-orange { background-color: var(--deep-orange); }
+       .border-primary { border-color: var(--primary-green); }
+      
+       .tab-active {
+           background-color: var(--primary-green);
+           color: white;
+           box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+       }
+      
+       input[type=range] {
+           accent-color: var(--primary-green);
+       }
+
+
+       .result-card {
+           transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+       }
+
+
+       @keyframes pulse-soft {
+           0%, 100% { transform: scale(1); }
+           50% { transform: scale(1.02); }
+       }
+       .pulse {
+           animation: pulse-soft 2s infinite;
+       }
+
+
+       /* 隱藏外層捲軸，適合嵌入 */
+       ::-webkit-scrollbar {
+           width: 0px;
+           background: transparent;
+       }
+   </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-2">
+
+
+   <div class="w-full max-w-md bg-white rounded-[2rem] shadow-2xl overflow-hidden border border-gray-100">
+      
+       <!-- Header / Logo -->
+       <div class="pt-6 px-6 flex justify-between items-center">
+           <a href="https://edh.tw/" target="_blank" rel="noopener">
+               <img src="https://media-edh-cdn.h2u.io/image/article/default/w7cymNTKDuTpRSVpyfmx45eU8lr1lbxuGYWpBCO3.png"
+                    alt="早安健康 Logo" class="h-8 object-contain">
+           </a>
+           <div class="text-[var(--deep-orange)] font-bold text-sm bg-orange/10 px-3 py-1 rounded-full">
+               防疫必備工具
+           </div>
+       </div>
+
+
+       <!-- Title (不使用 H2) -->
+       <div class="px-6 pt-4 pb-2">
+           <div class="text-2xl font-black text-gray-800 leading-tight">家用消毒液</div>
+           <div class="text-3xl font-black text-primary leading-tight">調配計算機</div>
+       </div>
+
+
+       <!-- Tab Switch -->
+       <div class="px-6 mt-4">
+           <div class="bg-gray-100 p-1.5 rounded-2xl flex gap-1">
+               <button id="tab-1000" onclick="setMode(1000)"
+                   class="flex-1 py-3 px-2 rounded-xl text-sm font-bold transition-all duration-300 tab-active">
+                   一般環境<br><span class="text-[10px] opacity-80 font-normal">(1,000ppm)</span>
+               </button>
+               <button id="tab-5000" onclick="setMode(5000)"
+                   class="flex-1 py-3 px-2 rounded-xl text-sm font-bold text-gray-500 transition-all duration-300">
+                   嘔吐物汙染<br><span class="text-[10px] opacity-80 font-normal">(5,000ppm)</span>
+               </button>
+           </div>
+       </div>
+
+
+       <!-- Input Section -->
+       <div class="px-8 mt-8 space-y-6">
+           <div>
+               <div class="flex justify-between items-center mb-4">
+                   <span class="font-bold text-gray-700">準備多少清水？</span>
+                   <div class="flex items-baseline gap-1">
+                       <span id="waterDisplay" class="text-4xl font-black text-primary">1</span>
+                       <span class="text-gray-500 font-bold">公升</span>
+                   </div>
+               </div>
+               <input type="range" id="waterSlider" min="0.5" max="10" step="0.5" value="1"
+                   oninput="updateCalculation()"
+                   class="w-full h-3 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+               <div class="flex justify-between text-[10px] text-gray-400 mt-2 font-bold uppercase tracking-wider">
+                   <span>0.5L</span>
+                   <span>5L</span>
+                   <span>10L</span>
+               </div>
+           </div>
+
+
+           <!-- Result Cards -->
+           <div class="grid grid-cols-2 gap-4">
+               <div class="result-card bg-primary rounded-3xl p-5 text-white shadow-lg shadow-green-200">
+                   <div class="text-xs opacity-90 mb-1 font-medium">漂白水需求</div>
+                   <div class="flex items-baseline gap-1">
+                       <span id="mlResult" class="text-3xl font-black tracking-tighter">20</span>
+                       <span class="text-sm font-bold">ml</span>
+                   </div>
+               </div>
+               <div class="result-card bg-pink rounded-3xl p-5 text-white shadow-lg shadow-pink-100">
+                   <div class="text-xs opacity-90 mb-1 font-medium">約等於</div>
+                   <div class="flex items-baseline gap-1">
+                       <span id="spoonResult" class="text-3xl font-black tracking-tighter">1</span>
+                       <span class="text-sm font-bold">瓢湯匙</span>
+                   </div>
+                   <div class="text-[8px] mt-1 opacity-80">*以20ml免洗湯匙計</div>
+               </div>
+           </div>
+       </div>
+
+
+       <!-- Tips Section -->
+       <div class="px-8 mt-8 pb-8">
+           <div class="bg-orange/5 border-l-4 border-[var(--deep-orange)] p-4 rounded-r-2xl">
+               <div class="flex items-center gap-2 mb-1">
+                   <svg class="w-4 h-4 text-[var(--deep-orange)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                   <span class="text-[var(--deep-orange)] font-bold text-xs">專家提醒</span>
+               </div>
+               <p id="tipText" class="text-gray-600 text-[11px] leading-relaxed">
+                   一般環境消毒使用 1:50 比例。配製時請保持通風，並穿戴手套及口罩。
+               </p>
+           </div>
+       </div>
+
+
+       <!-- Footer / Copyright -->
+       <div class="bg-gray-50 px-8 py-4 text-center border-t border-gray-100">
+           <div class="text-[10px] text-gray-400 font-medium">
+               © 早安健康內容部開發 | <a href="https://edh.tw/" target="_blank" class="hover:text-primary underline">edh.tw</a>
+           </div>
+       </div>
+   </div>
+
+
+   <script>
+       let currentPpm = 1000;
+
+
+       function setMode(ppm) {
+           currentPpm = ppm;
+          
+           // UI Update
+           const btn1000 = document.getElementById('tab-1000');
+           const btn5000 = document.getElementById('tab-5000');
+           const tipText = document.getElementById('tipText');
+
+
+           if (ppm === 1000) {
+               btn1000.classList.add('tab-active');
+               btn1000.classList.remove('text-gray-500');
+               btn5000.classList.remove('tab-active');
+               btn5000.classList.add('text-gray-500');
+               tipText.innerText = "一般環境消毒使用 1:50 比例。適用於家具、玩具及高頻接觸物品。";
+           } else {
+               btn5000.classList.add('tab-active');
+               btn5000.classList.remove('text-gray-500');
+               btn1000.classList.remove('tab-active');
+               btn1000.classList.add('text-gray-500');
+               tipText.innerText = "處理嘔吐物需使用 1:10 比例。請務必配戴手套及防水圍裙，防範噴濺。";
+           }
+           updateCalculation();
+       }
+
+
+       function updateCalculation() {
+           const water = parseFloat(document.getElementById('waterSlider').value);
+           document.getElementById('waterDisplay').innerText = water;
+
+
+           let ml = 0;
+           if (currentPpm === 1000) {
+               // 1L 水需 20ml 漂白水 (1:50)
+               ml = water * 20;
+           } else {
+               // 1L 水需 100ml 漂白水 (1:10)
+               ml = water * 100;
+           }
+
+
+           const spoons = ml / 20;
+
+
+           // Update UI with simplified animation feel
+           const mlEl = document.getElementById('mlResult');
+           const spoonEl = document.getElementById('spoonResult');
+          
+           mlEl.innerText = ml.toLocaleString();
+           spoonEl.innerText = Number.isInteger(spoons) ? spoons : spoons.toFixed(1);
+       }
+
+
+       // Initialize
+       updateCalculation();
+   </script>
+</body>
+</html>
+
